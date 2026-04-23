@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>MyStocksView</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.0.1/dist/chartjs-plugin-zoom.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@1.1.0/dist/chartjs-plugin-annotation.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="header-container">
+      <h1>📊 MyStocksView</h1>
+      <div class="search-container">
+        <input type="text" id="stockSymbol" placeholder="Search Symbol (e.g., AAPL, Tesla)" autocomplete="off" />
+        <div id="autocomplete-list" class="autocomplete-list"></div>
+        <button id="searchBtn" onclick="enhancedLoadStock()">Search</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="loading" id="loadingIndicator">
+      <div class="spinner"></div>
+      <img id="marketLogo" src="" alt="Market Logo" style="display:none; height:28px; vertical-align:middle; margin-right:10px;">
+      <span id="loadingText">Loading stock data...</span>
+    </div>
+
+    <div class="error-message" id="errorMessage"></div>
+    <div class="success-message" id="successMessage"></div>
+
+    <section class="stock-summary">
+      <h2 id="summary-title"><span class='summary-icon'>📈</span> Stock Summary</h2>
+      <div class="summary-grid" id="summaryData">
+        <div class="summary-item">
+          <strong><span class='summary-icon'>💲</span> Latest Close</strong>
+          <span id="latestClose">-</span>
+        </div>
+        <div class="summary-item">
+          <strong><span class='summary-icon'>📊</span> 4-Day MA</strong>
+          <span id="latestMA">-</span>
+        </div>
+        <div class="summary-item">
+          <strong><span class='summary-icon'>📅</span> Date</strong>
+          <span id="latestDate">-</span>
+        </div>
+        <div class="summary-item">
+          <strong><span class='summary-icon'>⬆️</span> High (100d)</strong>
+          <span id="highPrice">-</span>
+        </div>
+        <div class="summary-item">
+          <strong><span class='summary-icon'>⬇️</span> Low (100d)</strong>
+          <span id="lowPrice">-</span>
+        </div>
+        <div class="summary-item">
+          <strong><span class='summary-icon'>📈</span> Average</strong>
+          <span id="avgPrice">-</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="chart-area">
+      <div class="chart-container">
+        <div class="chart-controls">
+          <button id="priceBtn"><i class="fa-solid fa-dollar-sign"></i> Price</button>
+          <button id="maBtn"><i class="fa-solid fa-chart-area"></i> Moving Average</button>
+          <button id="rsiBtn"><i class="fa-solid fa-wave-square"></i> RSI</button>
+          <button id="macdBtn"><i class="fa-solid fa-chart-line"></i> MACD</button>
+          <button id="volumeBtn"><i class="fa-solid fa-chart-bar"></i> Volume</button>
+          <button id="trendBtn"><i class="fa-solid fa-chart-trend"></i> Regression</button>
+          <button id="resetZoom"><i class="fa-solid fa-magnifying-glass-minus"></i> Reset Zoom</button>
+        </div>
+        <canvas id="stockChart"></canvas>
+      </div>
+      <div class="draw-sidebar" id="drawToolbox">
+        <h4><i class="fa-solid fa-pencil-ruler" style="color:#7c4dff;margin-right:8px;"></i>Draw Tools</h4>
+        <label for="drawDataset"><i class="fa-solid fa-chart-line"></i> Target Line</label>
+        <select id="drawDataset">
+          <option value="Close">Close</option>
+          <option value="MA (4)">MA (4)</option>
+          <option value="RSI (14)">RSI (14)</option>
+          <option value="MACD">MACD</option>
+          <option value="Signal">Signal</option>
+          <option value="Regression">Regression</option>
+        </select>
+        <label for="customLabel"><i class="fa-solid fa-tag"></i> Label</label>
+        <input type="text" id="customLabel" placeholder="Label (e.g. Resistance)" />
+        <label for="customColor"><i class="fa-solid fa-palette"></i> Color</label>
+        <input type="color" id="customColor" value="#ff6f00" />
+        <label for="lineStyle"><i class="fa-solid fa-grip-lines"></i> Style</label>
+        <select id="lineStyle">
+          <option value="solid">Solid Line</option>
+          <option value="dashed">Dashed Line</option>
+          <option value="dotted">Dotted Line</option>
+        </select>
+        <button id="drawBtn"><i class="fa-solid fa-pen"></i> Draw</button>
+        <button id="clearBtn"><i class="fa-solid fa-eraser"></i> Clear</button>
+      </div>
+    </div>
+    <!-- Add indicator explanations below the chart -->
+    <section class="indicator-info">
+      <h3><i class="fa-solid fa-circle-info"></i> Indicator Explanations</h3>
+      <ul>
+        <li><strong>Close:</strong> The last traded price of the stock for each day.</li>
+        <li><strong>MA (Moving Average):</strong> The average closing price over a set period (here, 4 days), used to smooth out price trends.</li>
+        <li><strong>RSI (Relative Strength Index):</strong> A momentum indicator (0-100) that measures the speed and change of price movements. Values above 70 are considered overbought, below 30 oversold.</li>
+        <li><strong>MACD (Moving Average Convergence Divergence):</strong> Shows the relationship between two moving averages (12-day and 26-day) to identify trend changes and momentum.</li>
+        <li><strong>Volume:</strong> The total number of shares traded during each day.</li>
+        <li><strong>Regression:</strong> A linear trend line that estimates the general direction of the stock price over time.</li>
+      </ul>
+    </section>
+
+    <section class="notes-section">
+      <h3><span class='notes-icon'>📝</span> Add Notes</h3>
+      <input type="date" id="noteDate" />
+      <textarea id="noteText" placeholder="Write your observation or analysis..."></textarea>
+      <button id="noteBtn">Attach Note</button>
+    </section>
+  </main>
+
+  <footer>
+    <p>MyStocksView © 2025 | Enhanced Stock Analysis Platform</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
